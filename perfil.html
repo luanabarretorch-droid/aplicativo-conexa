@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#171126">
+<title>Seu perfil — CONEXA</title>
+<style>
+:root{color-scheme:dark;--bg:#100d19;--panel:#1d172b;--pink:#f16aa8;--violet:#9475ff;--muted:#bcb4ca}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0,#39204c 0,transparent 35%),var(--bg);color:#fff;font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:20px max(5vw,18px);display:flex;justify-content:space-between;align-items:center}.brand{font-size:24px;font-weight:900;letter-spacing:2px;text-decoration:none;color:#fff}.brand span{color:var(--pink)}a{color:#e8b7d2}
+main{max-width:760px;margin:20px auto;padding:20px}.intro{margin-bottom:24px}h1{font-size:clamp(32px,6vw,48px);margin:8px 0}.muted{color:var(--muted);line-height:1.6}
+form,.preview{background:#1d172bcc;border:1px solid #40334e;border-radius:20px;padding:24px;margin-top:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+label{display:block;font-weight:650;font-size:14px;margin-bottom:16px}input,select,textarea{display:block;width:100%;margin-top:8px;padding:13px;border-radius:10px;border:1px solid #51435f;background:#100d19;color:white;font:inherit}
+textarea{min-height:110px;resize:vertical}.btn{display:inline-block;border:0;border-radius:999px;padding:13px 22px;background:linear-gradient(100deg,var(--pink),var(--violet));color:white;font-weight:750;text-decoration:none}
+.notice{font-size:13px;color:#e2d8eb;background:#302740;border-radius:12px;padding:14px;margin:16px 0}
+footer{text-align:center;padding:28px;color:#8f849f;font-size:12px}
+</style>
+</head>
+<body>
+<header><a class="brand" href="./">CONE<span>XA</span></a><a href="./">Voltar ao início</a></header>
+<main>
+<section class="intro"><div style="color:#f5a6cc;font-weight:700;letter-spacing:2px;text-transform:uppercase;font-size:12px">Seu espaço, sua identidade</div><h1>Vamos criar seu perfil?</h1><p class="muted">Conte um pouco sobre você. No CONEXA, respeito e autenticidade vêm primeiro.</p></section>
+<div class="notice"><strong>Prévia da tela:</strong> este formulário ainda não envia nem guarda dados. Estamos montando a experiência antes de conectar o cadastro real.</div>
+<form>
+<div class="grid">
+<label>Como quer ser chamada(o)?<input type="text" placeholder="Nome para exibir" autocomplete="nickname"></label>
+<label>Idade (somente maiores de 18)<input type="number" min="18" max="120" placeholder="Sua idade"></label>
+<label>Identidade de gênero<select><option value="">Selecione</option><option>Mulher cis</option><option>Mulher trans</option><option>Homem cis</option><option>Homem trans</option><option>Pessoa não binária</option><option>Outra identidade</option><option>Prefiro não informar</option></select></label>
+<label>Orientação afetiva/sexual<select><option value="">Selecione</option><option>Lésbica</option><option>Gay</option><option>Bissexual</option><option>Pansexual</option><option>Assexual</option><option>Queer</option><option>Outra</option><option>Prefiro não informar</option></select></label>
+<label>Cidade<input type="text" placeholder="Cidade onde mora" autocomplete="address-level2"></label>
+<label>O que procura?<select><option value="">Selecione</option><option>Relacionamento sério</option><option>Conhecer pessoas</option><option>Amizade e afinidade</option><option>Deixar acontecer</option></select></label>
+</div>
+<label>Fale um pouco sobre você<textarea maxlength="300" placeholder="Seus interesses, o que gosta de fazer..."></textarea></label>
+<button class="btn" type="button" disabled style="opacity:.65;cursor:not-allowed">Cadastro em breve</button>
+</form>
+</main>
+<footer>CONEXA · Conexões com respeito · 18+</footer>
+</body>
+</html>
