@@ -7,7 +7,7 @@ header{padding:20px max(5vw,18px);display:flex;justify-content:space-between;ali
 main{max-width:760px;margin:20px auto;padding:20px}.intro{margin-bottom:24px}h1{font-size:clamp(32px,6vw,48px);margin:8px 0}.muted{color:var(--muted);line-height:1.6}
 form,.panel{background:#1d172bcc;border:1px solid #40334e;border-radius:20px;padding:24px;margin-top:18px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
 label{display:block;font-weight:650;font-size:14px;margin-bottom:16px}input,select,textarea{display:block;width:100%;margin-top:8px;padding:13px;border-radius:10px;border:1px solid #51435f;background:#100d19;color:white;font:inherit}textarea{min-height:110px;resize:vertical}
-.btn{display:inline-block;border:0;border-radius:999px;padding:13px 22px;background:linear-gradient(100deg,var(--pink),var(--violet));color:white;font-weight:750;text-decoration:none;cursor:pointer}.notice{font-size:13px;color:#e2d8eb;background:#302740;border-radius:12px;padding:14px;margin:16px 0}#result{display:none;margin-top:16px;padding:14px;border-radius:12px;background:#302740;color:#fff;white-space:pre-wrap}.check{display:flex;gap:10px;align-items:flex-start;font-weight:400!important;line-height:1.5}.check input{width:auto;margin:3px 0 0}footer{text-align:center;padding:28px;color:#8f849f;font-size:12px}
+.btn{display:inline-block;border:0;border-radius:999px;padding:13px 22px;background:linear-gradient(100deg,var(--pink),var(--violet));color:white;font-weight:750;text-decoration:none;cursor:pointer}.notice{font-size:13px;color:#e2d8eb;background:#302740;border-radius:12px;padding:14px;margin:16px 0}#result{display:none;margin-top:16px;padding:14px;border-radius:12px;background:#302740;color:#fff;white-space:pre-wrap}.photo-item{display:inline-flex;flex-direction:column;gap:6px;vertical-align:top;margin:5px}.photo-item img{width:104px;height:104px;object-fit:cover;border-radius:12px;cursor:zoom-in}.small-btn{border:1px solid #79658e;border-radius:999px;background:#302740;color:white;padding:7px 10px;font:inherit;font-size:12px;cursor:pointer}.danger-btn{border-color:#b85b78;color:#ffc3d5}.photo-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}#photoLightbox{position:fixed;inset:0;z-index:20;background:#08060ddd;display:flex;align-items:center;justify-content:center;padding:20px}#photoLightbox[hidden]{display:none}#photoLightbox img{max-width:92vw;max-height:78vh;object-fit:contain;border-radius:14px}#photoLightbox .close-lightbox{position:absolute;top:18px;right:18px}.check{display:flex;gap:10px;align-items:flex-start;font-weight:400!important;line-height:1.5}.check input{width:auto;margin:3px 0 0}footer{text-align:center;padding:28px;color:#8f849f;font-size:12px}
 </style><link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -39,13 +39,16 @@ label{display:block;font-weight:650;font-size:14px;margin-bottom:16px}input,sele
 <label>Foto de perfil<input id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
 <button class="btn" id="uploadAvatar" type="button">Enviar foto de perfil</button>
 <div id="avatarPreview" class="muted" style="margin:12px 0"></div>
+<div id="avatarActions" class="photo-actions" hidden><button class="small-btn danger-btn" id="deleteAvatar" type="button">Excluir foto de perfil</button></div>
 <label>Fotos internas (galeria)<input id="galleryFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
 <button class="btn" id="uploadGallery" type="button">Enviar fotos internas</button>
 <div id="galleryPreview" class="muted" style="margin-top:16px"></div>
 <div id="photoResult" role="status" aria-live="polite" class="notice"></div>
 </section>
 <section class="panel"><h2>Etapa de testes</h2><p class="muted">Esta versão ainda não oferece descoberta de pessoas, curtidas, conversas, fotos ou assinaturas. Não use o CONEXA como serviço público até concluirmos os testes de segurança, privacidade e moderação.</p></section>
-</main><footer>CONEXA · Conexões com respeito · 18+</footer>
+</main>
+<div id="photoLightbox" hidden role="dialog" aria-modal="true" aria-label="Visualização da foto"><button class="small-btn close-lightbox" id="closeLightbox" type="button">Fechar</button><img id="lightboxImage" alt="Foto ampliada"></div>
+<footer>CONEXA · Conexões com respeito · 18+</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./supabase-config.js"></script>
 <script>
 const form=document.getElementById('profileForm'), result=document.getElementById('result'), saveButton=document.getElementById('saveButton');
@@ -85,7 +88,7 @@ async function loadPhotos(userId){
  avatar.innerHTML='';
  if(profile?.avatar_path){
   const {data,error}=await client.storage.from(photoBucket).createSignedUrl(profile.avatar_path,300);
-  if(!error&&data?.signedUrl){const img=document.createElement('img');img.src=data.signedUrl;img.alt='Sua foto de perfil';img.style='width:112px;height:112px;object-fit:cover;border-radius:50%';avatar.appendChild(img);}
+  if(!error&&data?.signedUrl){const img=document.createElement('img');img.src=data.signedUrl;img.alt='Sua foto de perfil';img.style='width:112px;height:112px;object-fit:cover;border-radius:50%;cursor:zoom-in';img.addEventListener('click',()=>openPhoto(data.signedUrl));avatar.appendChild(img);document.getElementById('avatarActions').hidden=false;}else{document.getElementById('avatarActions').hidden=true;}
  }
  const {data:files,error}=await client.storage.from(photoBucket).list(userId+'/gallery',{limit:30,sortBy:{column:'created_at',order:'desc'}});
  gallery.innerHTML='';
@@ -95,9 +98,33 @@ async function loadPhotos(userId){
   if(!file.name||file.name.startsWith('.'))continue;
   const path=userId+'/gallery/'+file.name;
   const {data}=await client.storage.from(photoBucket).createSignedUrl(path,300);
-  if(data?.signedUrl){const img=document.createElement('img');img.src=data.signedUrl;img.alt='Foto da sua galeria';img.style='width:96px;height:96px;object-fit:cover;border-radius:12px;margin:4px';gallery.appendChild(img);}
+  if(data?.signedUrl){const wrap=document.createElement('div');wrap.className='photo-item';const img=document.createElement('img');img.src=data.signedUrl;img.alt='Foto da sua galeria';img.addEventListener('click',()=>openPhoto(data.signedUrl));const del=document.createElement('button');del.className='small-btn danger-btn';del.type='button';del.textContent='Excluir';del.addEventListener('click',()=>deleteGalleryPhoto(path,del));wrap.append(img,del);gallery.appendChild(wrap);}
  }
 }
+
+function openPhoto(url){const box=document.getElementById('photoLightbox');document.getElementById('lightboxImage').src=url;box.hidden=false;}
+document.getElementById('closeLightbox').addEventListener('click',()=>{document.getElementById('photoLightbox').hidden=true;document.getElementById('lightboxImage').src='';});
+document.getElementById('photoLightbox').addEventListener('click',e=>{if(e.target.id==='photoLightbox')document.getElementById('closeLightbox').click();});
+async function deleteGalleryPhoto(path,button){
+ if(!confirm('Deseja excluir esta foto da galeria? Esta ação não pode ser desfeita.'))return;
+ button.disabled=true;
+ try{const {error}=await client.storage.from(photoBucket).remove([path]);if(error)throw error;const {data:{session}}=await client.auth.getSession();await loadPhotos(session.user.id);photoMessage('Foto excluída da sua galeria.');}
+ catch(e){photoMessage('Não foi possível excluir: '+e.message);button.disabled=false;}
+}
+document.getElementById('deleteAvatar').addEventListener('click',async()=>{
+ if(!confirm('Deseja excluir sua foto de perfil? Esta ação não pode ser desfeita.'))return;
+ const button=document.getElementById('deleteAvatar');button.disabled=true;
+ try{
+  const {data:{session}}=await client.auth.getSession();if(!session)throw new Error('Entre novamente para continuar.');
+  const {data:profile,error:readError}=await client.from('profiles').select('avatar_path').eq('id',session.user.id).maybeSingle();
+  if(readError)throw readError;
+  if(profile?.avatar_path){const {error}=await client.storage.from(photoBucket).remove([profile.avatar_path]);if(error)throw error;}
+  const {error}=await client.from('profiles').update({avatar_path:null,updated_at:new Date().toISOString()}).eq('id',session.user.id);
+  if(error)throw error;
+  await loadPhotos(session.user.id);photoMessage('Foto de perfil excluída.');
+ }catch(e){photoMessage('Não foi possível excluir: '+e.message);}
+ finally{button.disabled=false;}
+});
 document.getElementById('uploadAvatar').addEventListener('click',async()=>{
  const button=document.getElementById('uploadAvatar'),file=document.getElementById('avatarFile').files[0];
  try{
