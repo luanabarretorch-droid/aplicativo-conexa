@@ -45,6 +45,7 @@ async function loadProfiles(){
    card.append(element('h2','',profile.display_name||'Pessoa do CONEXA'));
    if(profile.city)card.append(element('div','city',profile.city));
    if(profile.bio)card.append(element('p','bio',profile.bio));
+   if(Array.isArray(profile.relationship_goals)&&profile.relationship_goals.length)card.append(element('p','city','Busca: '+profile.relationship_goals.join(' · ')));
    const like=element('button','btn','Enviar curtida grátis');like.type='button';
    like.addEventListener('click',async()=>{
     like.disabled=true;like.textContent='Enviando...';
