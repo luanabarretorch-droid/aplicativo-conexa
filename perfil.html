@@ -47,7 +47,7 @@ label{display:block;font-weight:650;font-size:14px;margin-bottom:16px}input,sele
 <button class="btn" id="uploadAvatar" type="button">Enviar foto de perfil</button>
 <div id="avatarPreview" class="muted" style="margin:12px 0"></div>
 <div id="avatarActions" class="photo-actions" hidden><button class="small-btn danger-btn" id="deleteAvatar" type="button">Excluir foto de perfil</button></div>
-<label>Fotos internas (galeria)<input id="galleryFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+<label>Fotos internas (galeria — máximo de 5)<input id="galleryFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple></label><p class="muted" id="galleryCount">0 de 5 fotos utilizadas.</p>
 <button class="btn" id="uploadGallery" type="button">Enviar fotos internas</button>
 <div id="galleryPreview" class="muted" style="margin-top:16px"></div>
 <div id="photoResult" role="status" aria-live="polite" class="notice"></div>
@@ -100,9 +100,10 @@ async function loadPhotos(userId){
  const {data:files,error}=await client.storage.from(photoBucket).list(userId+'/gallery',{limit:30,sortBy:{column:'created_at',order:'desc'}});
  gallery.innerHTML='';
  if(error){gallery.textContent='Não foi possível carregar a galeria.';return;}
- if(!files?.length){gallery.textContent='Você ainda não enviou fotos internas.';return;}
- for(const file of files){
-  if(!file.name||file.name.startsWith('.'))continue;
+ const galleryFiles=(files||[]).filter(file=>file.name&&!file.name.startsWith('.'));
+ document.getElementById('galleryCount').textContent=galleryFiles.length+' de 5 fotos utilizadas.';
+ if(!galleryFiles.length){gallery.textContent='Você ainda não enviou fotos internas.';return;}
+ for(const file of galleryFiles){
   const path=userId+'/gallery/'+file.name;
   const {data}=await client.storage.from(photoBucket).createSignedUrl(path,300);
   if(data?.signedUrl){const wrap=document.createElement('div');wrap.className='photo-item';const img=document.createElement('img');img.src=data.signedUrl;img.alt='Foto da sua galeria';img.addEventListener('click',()=>openPhoto(data.signedUrl));const del=document.createElement('button');del.className='small-btn danger-btn';del.type='button';del.textContent='Excluir';del.addEventListener('click',()=>deleteGalleryPhoto(path,del));wrap.append(img,del);gallery.appendChild(wrap);}
@@ -152,7 +153,10 @@ document.getElementById('uploadGallery').addEventListener('click',async()=>{
  try{
   const {data:{session}}=await client.auth.getSession();if(!session)throw new Error('Entre novamente para enviar fotos.');
   if(!files.length)throw new Error('Escolha uma ou mais fotos.');
-  if(files.length>10)throw new Error('Envie no máximo 10 fotos por vez.');
+  const {data:existing,error:listError}=await client.storage.from(photoBucket).list(session.user.id+'/gallery',{limit:30});
+  if(listError)throw listError;
+  const currentCount=(existing||[]).filter(file=>file.name&&!file.name.startsWith('.')).length;
+  if(currentCount+files.length>5)throw new Error('Sua galeria permite até 5 fotos. Você já tem '+currentCount+' foto(s). Exclua alguma antes de enviar mais.');
   button.disabled=true;photoMessage('Enviando fotos internas...');
   for(const file of files){
    if(!validPhoto(file))throw new Error('Cada imagem deve ser JPG, PNG ou WEBP e ter até 5 MB.');
