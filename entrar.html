@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#100d19"><title>Entrar — CONEXA</title>
+<style>
+:root{color-scheme:dark;--bg:#100d19;--pink:#f16aa8;--violet:#9475ff;--muted:#bcb4ca}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 85% 0,#39204c 0,transparent 35%),var(--bg);color:#fff;font:16px system-ui,sans-serif}
+header{padding:20px max(5vw,18px)}a{color:#e8b7d2}.brand{font-size:24px;font-weight:900;letter-spacing:2px;text-decoration:none;color:#fff}.brand span{color:var(--pink)}
+main{max-width:520px;margin:28px auto;padding:20px}h1{font-size:clamp(32px,6vw,46px);margin:8px 0}p{color:var(--muted);line-height:1.6}
+.panel{background:#1d172bcc;border:1px solid #40334e;border-radius:20px;padding:24px;margin-top:20px}
+label{display:block;font-weight:650;font-size:14px;margin:15px 0}input{display:block;width:100%;margin-top:8px;padding:13px;border-radius:10px;border:1px solid #51435f;background:#100d19;color:white;font:inherit}
+button{border:0;border-radius:999px;padding:13px 20px;background:linear-gradient(100deg,var(--pink),var(--violet));color:white;font-weight:750;cursor:pointer;margin:8px 8px 0 0}
+button.secondary{background:#302740;border:1px solid #57476a}#status{padding:13px;border-radius:12px;background:#302740;margin-top:16px;white-space:pre-wrap}
+.small{font-size:13px}.warning{color:#f5c7d9}
+</style></head><body>
+<header><a class="brand" href="./">CONE<span>XA</span></a></header>
+<main><div style="color:#f5a6cc;font-weight:700;letter-spacing:2px;text-transform:uppercase;font-size:12px">Acesso à comunidade · 18+</div>
+<h1>Entre ou crie sua conta</h1><p>Use seu e-mail e uma senha. O CONEXA é destinado exclusivamente a pessoas com 18 anos ou mais.</p>
+<section class="panel">
+<label>E-mail<input id="email" type="email" autocomplete="email" required placeholder="voce@email.com"></label>
+<label>Senha<input id="password" type="password" autocomplete="new-password" minlength="8" required placeholder="Mínimo de 8 caracteres"></label>
+<label style="display:flex;gap:10px;align-items:flex-start;font-weight:400"><input id="adult" type="checkbox" style="width:auto;margin:2px 0"> Confirmo que tenho 18 anos ou mais.</label>
+<button id="signup">Criar conta</button><button class="secondary" id="login">Entrar</button>
+<div id="status" role="status">A conexão com o Supabase ainda precisa ser configurada para ativar o cadastro.</div>
+</section>
+<p class="small warning">Esta é uma primeira etapa de autenticação. Não compartilhe sua senha com ninguém. Cadastro, perfis e conversas ainda precisam de testes e recursos adicionais de segurança antes do lançamento público.</p>
+<p><a href="./">Voltar ao início</a></p></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./supabase-config.js"></script>
+<script>
+const statusEl=document.getElementById('status');
+const configured=window.CONEXA_SUPABASE_URL && window.CONEXA_SUPABASE_ANON_KEY &&
+ !window.CONEXA_SUPABASE_URL.includes('COLE_AQUI') && !window.CONEXA_SUPABASE_ANON_KEY.includes('COLE_AQUI');
+let client=null;
+if(configured && window.supabase) client=window.supabase.createClient(window.CONEXA_SUPABASE_URL,window.CONEXA_SUPABASE_ANON_KEY);
+async function access(mode){
+ const email=document.getElementById('email').value.trim();
+ const password=document.getElementById('password').value;
+ if(!client){statusEl.textContent='Falta configurar a URL e a chave pública (anon/publishable) do Supabase no arquivo supabase-config.js.';return;}
+ if(!document.getElementById('adult').checked){statusEl.textContent='Confirme que você tem 18 anos ou mais para continuar.';return;}
+ if(!email || password.length<8){statusEl.textContent='Informe um e-mail válido e uma senha com pelo menos 8 caracteres.';return;}
+ statusEl.textContent='Aguarde...';
+ const result=mode==='signup' ? await client.auth.signUp({email,password}) : await client.auth.signInWithPassword({email,password});
+ if(result.error){statusEl.textContent='Não foi possível concluir: '+result.error.message;return;}
+ statusEl.textContent=mode==='signup' ? 'Cadastro enviado. Se a confirmação por e-mail estiver ativada, confira sua caixa de entrada para confirmar a conta.' : 'Login realizado com sucesso. A próxima etapa será criar e proteger seu perfil.';
+}
+document.getElementById('signup').addEventListener('click',()=>access('signup'));
+document.getElementById('login').addEventListener('click',()=>access('login'));
+</script></body></html>
