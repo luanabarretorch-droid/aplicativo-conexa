@@ -15,7 +15,13 @@ h1{font-size:clamp(42px,8vw,76px);line-height:1.02;margin:18px 0}p{color:var(--m
 .feature,.notice{background:#1d172bcc;border:1px solid #40334e;border-radius:20px;padding:22px}.feature h3{margin:8px 0}.feature p{font-size:14px;margin-bottom:0}
 .notice{margin-top:24px;font-size:13px;color:#d7cfe2}footer{text-align:center;padding:30px;color:#8f849f;font-size:12px}
 @media(max-width:560px){header{padding:18px}.brand{font-size:21px}header .btn{padding:11px 16px}main{padding:45px 20px}}
-</style></head><body>
+</style><link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CONEXA">
+<link rel="apple-touch-icon" href="./icon.svg">
+</head><body>
 <header><a class="brand" href="./">CONE<span>XA</span></a><a class="btn" href="./entrar.html">Entrar / Criar conta</a></header>
 <main>
 <section class="hero"><div class="eyebrow">Relacionamentos LGBTQIA+ · 18+</div><h1>Conexões de verdade começam aqui.</h1>
@@ -27,4 +33,5 @@ h1{font-size:clamp(42px,8vw,76px);line-height:1.02;margin:18px 0}p{color:var(--m
 <article class="feature"><div>🛡️</div><h3>Respeito e segurança</h3><p>Privacidade, denúncia e bloqueio serão essenciais na experiência final.</p></article>
 </section>
 <div class="notice"><strong>Versão inicial em construção.</strong> Esta página apresenta o projeto. O cadastro real, descoberta de pessoas, curtidas, conversas e assinaturas ainda dependem da conexão com o banco de dados e de testes de segurança.</div>
-</main><footer>CONEXA · Um espaço para conexões autênticas · 18+</footer></body></html>
+</main><footer>CONEXA · Um espaço para conexões autênticas · 18+</footer><script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
+</body></html>
