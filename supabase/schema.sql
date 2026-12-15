@@ -1,13 +1,13 @@
 -- CONEXA — esquema inicial do banco Supabase (PostgreSQL)
--- Execute somente no SQL Editor do projeto Supabase depois de criá-lo.
--- Este arquivo não contém chaves, senhas ou credenciais.
+-- Execute no SQL Editor do projeto Supabase após confirmar a criação.
+-- Não contém chaves, senhas ou credenciais.
 
 create extension if not exists pgcrypto;
 
+-- Dados exibidos no perfil público. Não guardar data de nascimento nesta tabela.
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   display_name text not null check (char_length(display_name) between 1 and 40),
-  birth_date date not null,
   gender text,
   orientation text,
   city text,
@@ -15,8 +15,15 @@ create table if not exists public.profiles (
   avatar_path text,
   is_visible boolean not null default true,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  constraint profiles_adult_only check (birth_date <= (current_date - interval '18 years')::date)
+  updated_at timestamptz not null default now()
+);
+
+-- Data de nascimento fica isolada e só o próprio usuário pode consultá-la.
+create table if not exists public.private_user_data (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  birth_date date not null,
+  created_at timestamptz not null default now(),
+  constraint private_user_data_adult check (birth_date <= (current_date - interval '18 years')::date)
 );
 
 create table if not exists public.likes (
@@ -72,8 +79,8 @@ create table if not exists public.subscriptions (
   created_at timestamptz not null default now()
 );
 
--- Ative RLS em todas as tabelas: acesso negado por padrão até haver política.
 alter table public.profiles enable row level security;
+alter table public.private_user_data enable row level security;
 alter table public.likes enable row level security;
 alter table public.matches enable row level security;
 alter table public.messages enable row level security;
@@ -81,7 +88,7 @@ alter table public.blocks enable row level security;
 alter table public.reports enable row level security;
 alter table public.subscriptions enable row level security;
 
--- Perfil: cada pessoa só cria/altera o próprio registro. Perfis visíveis podem ser descobertos.
+-- Perfis públicos: usuários autenticados podem descobrir perfis visíveis.
 drop policy if exists "profiles visible to authenticated users" on public.profiles;
 create policy "profiles visible to authenticated users" on public.profiles
 for select to authenticated using (is_visible = true or id = auth.uid());
@@ -92,7 +99,12 @@ drop policy if exists "users update own profile" on public.profiles;
 create policy "users update own profile" on public.profiles
 for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
 
--- Curtidas: cada pessoa só pode registrar e consultar as próprias curtidas recebidas/enviadas.
+-- Data de nascimento: acesso estritamente individual.
+drop policy if exists "users manage own private data" on public.private_user_data;
+create policy "users manage own private data" on public.private_user_data
+for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Curtidas: só o autor cria/remove; participantes consultam as próprias.
 drop policy if exists "users read own likes" on public.likes;
 create policy "users read own likes" on public.likes
 for select to authenticated using (from_user = auth.uid() or to_user = auth.uid());
@@ -103,12 +115,12 @@ drop policy if exists "users remove own likes" on public.likes;
 create policy "users remove own likes" on public.likes
 for delete to authenticated using (from_user = auth.uid());
 
--- Matches: somente participantes podem consultar.
+-- Matches: somente participantes podem consultar. Criação será feita por função segura no servidor.
 drop policy if exists "participants read matches" on public.matches;
 create policy "participants read matches" on public.matches
 for select to authenticated using (user_one = auth.uid() or user_two = auth.uid());
 
--- Mensagens: só participantes do match podem ler/enviar, e remetente deve ser o usuário logado.
+-- Mensagens: somente participantes do match leem/enviam; remetente deve ser a conta autenticada.
 drop policy if exists "match participants read messages" on public.messages;
 create policy "match participants read messages" on public.messages
 for select to authenticated using (
@@ -122,12 +134,10 @@ for insert to authenticated with check (
   )
 );
 
--- Bloqueios: cada pessoa gerencia somente os bloqueios que criou.
 drop policy if exists "users manage own blocks" on public.blocks;
 create policy "users manage own blocks" on public.blocks
 for all to authenticated using (blocker_id = auth.uid()) with check (blocker_id = auth.uid());
 
--- Denúncias: usuário envia e consulta somente as próprias denúncias.
 drop policy if exists "users read own reports" on public.reports;
 create policy "users read own reports" on public.reports
 for select to authenticated using (reporter_id = auth.uid());
@@ -135,10 +145,10 @@ drop policy if exists "users submit reports" on public.reports;
 create policy "users submit reports" on public.reports
 for insert to authenticated with check (reporter_id = auth.uid());
 
--- Assinatura: usuário pode consultar a própria assinatura; alterações devem vir do servidor/pagamento.
+-- Assinaturas: consulta individual; alterações apenas por serviço seguro de pagamentos.
 drop policy if exists "users read own subscription" on public.subscriptions;
 create policy "users read own subscription" on public.subscriptions
 for select to authenticated using (user_id = auth.uid());
 
--- IMPORTANTE: ainda não existe fluxo seguro de criação de matches, moderação administrativa,
--- armazenamento de fotos, pagamentos ou verificação de idade. Implementar no servidor antes do lançamento.
+-- Antes do lançamento: criar função segura de match, moderação administrativa,
+-- políticas de Storage para fotos, verificação etária adequada e integração de pagamentos.
