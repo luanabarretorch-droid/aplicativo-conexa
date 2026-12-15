@@ -1,30 +1,71 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#100d19"><title>Seu perfil — CONEXA</title>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#100d19"><title>Seu perfil — CONEXA</title>
 <style>
 :root{color-scheme:dark;--bg:#100d19;--pink:#f16aa8;--violet:#9475ff;--muted:#bcb4ca}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0,#39204c 0,transparent 35%),var(--bg);color:#fff;font:16px system-ui,sans-serif}
-header{padding:20px max(5vw,18px);display:flex;justify-content:space-between;align-items:center}.brand{font-size:24px;font-weight:900;letter-spacing:2px;text-decoration:none;color:#fff}.brand span{color:var(--pink)}a{color:#e8b7d2}
+header{padding:20px max(5vw,18px);display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-size:24px;font-weight:900;letter-spacing:2px;text-decoration:none;color:#fff}.brand span{color:var(--pink)}a{color:#e8b7d2}
 main{max-width:760px;margin:20px auto;padding:20px}.intro{margin-bottom:24px}h1{font-size:clamp(32px,6vw,48px);margin:8px 0}.muted{color:var(--muted);line-height:1.6}
-form,.preview{background:#1d172bcc;border:1px solid #40334e;border-radius:20px;padding:24px;margin-top:18px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+form,.panel{background:#1d172bcc;border:1px solid #40334e;border-radius:20px;padding:24px;margin-top:18px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
 label{display:block;font-weight:650;font-size:14px;margin-bottom:16px}input,select,textarea{display:block;width:100%;margin-top:8px;padding:13px;border-radius:10px;border:1px solid #51435f;background:#100d19;color:white;font:inherit}textarea{min-height:110px;resize:vertical}
-.btn{display:inline-block;border:0;border-radius:999px;padding:13px 22px;background:linear-gradient(100deg,var(--pink),var(--violet));color:white;font-weight:750;text-decoration:none;cursor:pointer}.notice{font-size:13px;color:#e2d8eb;background:#302740;border-radius:12px;padding:14px;margin:16px 0}
-footer{text-align:center;padding:28px;color:#8f849f;font-size:12px}#result{display:none;margin-top:16px;padding:14px;border-radius:12px;background:#302740;color:#fff}
+.btn{display:inline-block;border:0;border-radius:999px;padding:13px 22px;background:linear-gradient(100deg,var(--pink),var(--violet));color:white;font-weight:750;text-decoration:none;cursor:pointer}.notice{font-size:13px;color:#e2d8eb;background:#302740;border-radius:12px;padding:14px;margin:16px 0}#result{display:none;margin-top:16px;padding:14px;border-radius:12px;background:#302740;color:#fff;white-space:pre-wrap}.check{display:flex;gap:10px;align-items:flex-start;font-weight:400!important;line-height:1.5}.check input{width:auto;margin:3px 0 0}footer{text-align:center;padding:28px;color:#8f849f;font-size:12px}
 </style></head><body>
 <header><a class="brand" href="./">CONE<span>XA</span></a><a href="./">Voltar ao início</a></header>
-<main><section class="intro"><div style="color:#f5a6cc;font-weight:700;letter-spacing:2px;text-transform:uppercase;font-size:12px">Seu espaço, sua identidade</div><h1>Vamos criar seu perfil?</h1><p class="muted">Conte um pouco sobre você. No CONEXA, respeito e autenticidade vêm primeiro.</p></section>
-<div class="notice"><strong>Prévia demonstrativa:</strong> os dados preenchidos ficam somente neste aparelho, no navegador. Não são enviados para a internet nem ficam visíveis a outras pessoas. O cadastro online será ativado depois da conexão segura com o Supabase.</div>
-<form id="profileForm"><div class="grid">
+<main>
+<section class="intro"><div style="color:#f5a6cc;font-weight:700;letter-spacing:2px;text-transform:uppercase;font-size:12px">Seu espaço, sua identidade</div><h1>Vamos criar seu perfil?</h1><p class="muted">Preencha apenas o que deseja compartilhar. O CONEXA está em fase de testes.</p></section>
+<div class="notice"><strong>Privacidade:</strong> este formulário salva os dados na sua conta do Supabase. A data de nascimento fica em uma tabela separada, com acesso restrito à própria conta. Os perfis ainda não podem ser encontrados por outras pessoas: a visualização está temporariamente desativada enquanto terminamos os controles de privacidade. Não envie documentos, endereço residencial ou informações bancárias.</div>
+<section id="loginRequired" class="panel" hidden><p>Para salvar seu perfil, primeiro entre na sua conta.</p><a class="btn" href="./entrar.html">Ir para entrar</a></section>
+<form id="profileForm" hidden>
+<div class="grid">
 <label>Nome para exibir<input name="display_name" required maxlength="40" placeholder="Como quer ser chamada(o)"></label>
-<label>Idade (18 anos ou mais)<input name="age" type="number" required min="18" max="120" placeholder="Sua idade"></label>
+<label>Data de nascimento<input name="birth_date" type="date" required autocomplete="bday"></label>
 <label>Identidade de gênero<select name="gender"><option value="">Prefiro não informar</option><option>Mulher cis</option><option>Mulher trans</option><option>Homem cis</option><option>Homem trans</option><option>Pessoa não binária</option><option>Outra identidade</option></select></label>
 <label>Orientação afetiva/sexual<select name="orientation"><option value="">Prefiro não informar</option><option>Lésbica</option><option>Gay</option><option>Bissexual</option><option>Pansexual</option><option>Assexual</option><option>Queer</option><option>Outra</option></select></label>
 <label>Cidade<input name="city" maxlength="80" placeholder="Cidade onde mora"></label>
-<label>O que procura?<select name="looking_for"><option value="">Deixar em aberto</option><option>Relacionamento sério</option><option>Conhecer pessoas</option><option>Amizade e afinidade</option><option>Deixar acontecer</option></select></label>
-</div><label>Fale um pouco sobre você<textarea name="bio" maxlength="300" placeholder="Seus interesses, o que gosta de fazer..."></textarea></label>
-<label style="display:flex;gap:10px;align-items:flex-start;font-weight:400"><input type="checkbox" required style="width:auto;margin:2px 0"> Confirmo que tenho 18 anos ou mais e entendo que esta é apenas uma demonstração local.</label>
-<button class="btn" type="submit">Salvar prévia neste aparelho</button><div id="result" role="status"></div></form>
-<section class="preview"><h2>Privacidade em primeiro lugar</h2><p class="muted">Nunca coloque senha, endereço residencial, documentos ou informações bancárias em uma página de demonstração. A versão online só deve ser liberada após configurar autenticação, regras de acesso e moderação.</p></section>
+</div>
+<label>Fale um pouco sobre você<textarea name="bio" maxlength="300" placeholder="Seus interesses, o que gosta de fazer..."></textarea></label>
+<label class="check"><input name="consent" type="checkbox" required> Autorizo o armazenamento das informações que escolhi preencher para criar meu perfil no CONEXA. Entendo que identidade de gênero e orientação afetiva/sexual são dados pessoais sensíveis e que, nesta fase, meu perfil não ficará visível a outras pessoas.</label>
+<button class="btn" id="saveButton" type="submit">Salvar meu perfil</button><div id="result" role="status" aria-live="polite"></div>
+</form>
+<section class="panel"><h2>Etapa de testes</h2><p class="muted">Esta versão ainda não oferece descoberta de pessoas, curtidas, conversas, fotos ou assinaturas. Não use o CONEXA como serviço público até concluirmos os testes de segurança, privacidade e moderação.</p></section>
 </main><footer>CONEXA · Conexões com respeito · 18+</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./supabase-config.js"></script>
 <script>
-const form=document.getElementById('profileForm'), result=document.getElementById('result');
-form.addEventListener('submit',event=>{event.preventDefault();const data=Object.fromEntries(new FormData(form).entries());if(Number(data.age)<18){result.textContent='O CONEXA é destinado somente a maiores de 18 anos.';result.style.display='block';return;}try{localStorage.setItem('conexa_profile_preview',JSON.stringify(data));result.textContent='Prévia salva somente neste aparelho. Ainda não é uma conta online.';result.style.display='block';}catch(e){result.textContent='Não foi possível salvar neste navegador. Você ainda pode continuar usando a prévia.';result.style.display='block';}});
+const form=document.getElementById('profileForm'), result=document.getElementById('result'), saveButton=document.getElementById('saveButton');
+const configured=window.CONEXA_SUPABASE_URL && window.CONEXA_SUPABASE_ANON_KEY && window.supabase;
+const client=configured?window.supabase.createClient(window.CONEXA_SUPABASE_URL,window.CONEXA_SUPABASE_ANON_KEY):null;
+function show(message){result.textContent=message;result.style.display='block';}
+function isAdult(value){
+ if(!value)return false;
+ const birth=new Date(value+'T00:00:00'), today=new Date();
+ let age=today.getFullYear()-birth.getFullYear();
+ if(today.getMonth()<birth.getMonth()||(today.getMonth()===birth.getMonth()&&today.getDate()<birth.getDate()))age--;
+ return !Number.isNaN(birth.getTime())&&birth<=today&&age>=18;
+}
+async function init(){
+ if(!client){document.getElementById('loginRequired').hidden=false;document.getElementById('loginRequired').querySelector('p').textContent='Não foi possível iniciar a conexão com o banco. Tente novamente mais tarde.';return;}
+ const {data:{session},error}=await client.auth.getSession();
+ if(error||!session){document.getElementById('loginRequired').hidden=false;return;}
+ form.hidden=false;
+ const {data:profile}=await client.from('profiles').select('display_name,gender,orientation,city,bio').eq('id',session.user.id).maybeSingle();
+ if(profile)for(const key of ['display_name','gender','orientation','city','bio'])if(profile[key]!=null)form.elements[key].value=profile[key];
+ const {data:privateData}=await client.from('private_user_data').select('birth_date').eq('user_id',session.user.id).maybeSingle();
+ if(privateData?.birth_date)form.elements.birth_date.value=privateData.birth_date;
+}
+form.addEventListener('submit',async event=>{
+ event.preventDefault();
+ if(!client){show('Conexão indisponível.');return;}
+ const {data:{session}}=await client.auth.getSession();
+ if(!session){show('Sua sessão expirou. Entre novamente.');return;}
+ const values=Object.fromEntries(new FormData(form).entries());
+ if(!isAdult(values.birth_date)){show('O CONEXA é destinado somente a maiores de 18 anos. Confira a data de nascimento.');return;}
+ if(!form.elements.consent.checked){show('É necessário autorizar o armazenamento dos dados escolhidos para continuar.');return;}
+ saveButton.disabled=true;saveButton.textContent='Salvando...';show('Salvando seus dados com acesso restrito à sua conta...');
+ const privateResult=await client.from('private_user_data').upsert({user_id:session.user.id,birth_date:values.birth_date},{onConflict:'user_id'});
+ if(privateResult.error){show('Não foi possível salvar a data de nascimento: '+privateResult.error.message);saveButton.disabled=false;saveButton.textContent='Salvar meu perfil';return;}
+ const profileResult=await client.from('profiles').upsert({id:session.user.id,display_name:values.display_name.trim(),gender:values.gender||null,orientation:values.orientation||null,city:values.city.trim()||null,bio:values.bio.trim()||null,is_visible:false,updated_at:new Date().toISOString()},{onConflict:'id'});
+ if(profileResult.error){show('A data de nascimento foi salva, mas o perfil não foi concluído: '+profileResult.error.message);saveButton.disabled=false;saveButton.textContent='Salvar meu perfil';return;}
+ show('Perfil salvo na sua conta! Ele continua privado e não aparece para outras pessoas nesta fase de testes.');
+ saveButton.disabled=false;saveButton.textContent='Salvar meu perfil';
+});
+init().catch(()=>{document.getElementById('loginRequired').hidden=false;});
 </script></body></html>
