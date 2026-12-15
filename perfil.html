@@ -62,6 +62,16 @@ label{display:block;font-weight:650;font-size:14px;margin-bottom:16px}input,sele
 <button class="btn" id="uploadIntimate" type="button">Enviar para galeria íntima</button>
 <div id="intimatePreview" class="muted" style="margin-top:16px"></div>
 <div id="intimateResult" class="notice" role="status" aria-live="polite"></div>
+<hr style="border-color:#40334e;margin:24px 0">
+<h3>Compartilhar uma foto específica</h3>
+<p class="muted">Escolha uma pessoa que autorizou aparecer na descoberta e uma foto. A pessoa precisará aprovar antes de visualizar.</p>
+<label>Com quem deseja compartilhar?<select id="shareRecipient"><option value="">Carregando pessoas...</option></select></label>
+<label>Qual foto deseja compartilhar?<select id="sharePhoto"><option value="">Carregando fotos...</option></select></label>
+<button class="btn" id="requestShare" type="button">Enviar pedido de compartilhamento</button>
+<div id="shareResult" class="notice" role="status" aria-live="polite"></div>
+<h3>Pedidos recebidos</h3><div id="incomingShares" class="muted">Carregando...</div>
+<h3>Meus compartilhamentos</h3><div id="outgoingShares" class="muted">Carregando...</div>
+<h3>Fotos que autorizaram para você</h3><div id="approvedShares" class="muted">Carregando...</div>
 </section>
 <section class="panel"><h2>Etapa de testes</h2><p class="muted">Esta versão ainda não oferece descoberta de pessoas, curtidas, conversas, fotos ou assinaturas. Não use o CONEXA como serviço público até concluirmos os testes de segurança, privacidade e moderação.</p></section>
 </main>
@@ -89,6 +99,7 @@ async function init(){
  if(profile){for(const key of ['display_name','gender','orientation','relationship_status','city','bio'])if(profile[key]!=null)form.elements[key].value=profile[key];document.getElementById('discoverabilityToggle').checked=profile.is_visible===true;document.getElementById('discoverabilityResult').textContent=profile.is_visible===true?'Seu perfil está habilitado para aparecer na descoberta.':'Seu perfil permanece privado.';}
  await loadPhotos(session.user.id);
  await loadIntimatePhotos(session.user.id);
+ await refreshIntimateSharing();
  const {data:privateData}=await client.from('private_user_data').select('birth_date').eq('user_id',session.user.id).maybeSingle();
  if(privateData?.birth_date)form.elements.birth_date.value=privateData.birth_date;
 }
@@ -148,6 +159,71 @@ async function loadIntimatePhotos(userId){
   }
  }
 }
+
+async function refreshIntimateSharing(){
+ const {data:{session}}=await client.auth.getSession();if(!session)return;
+ const userId=session.user.id;
+ const recipient=document.getElementById('shareRecipient');
+ const {data:people,error:peopleError}=await client.rpc('list_discoverable_profiles');
+ recipient.replaceChildren(new Option(peopleError?'Não foi possível carregar pessoas':'Selecione uma pessoa',''));
+ (people||[]).forEach(p=>recipient.add(new Option((p.display_name||'Pessoa')+(p.city?' — '+p.city:''),p.id)));
+ const photoSelect=document.getElementById('sharePhoto');
+ const {data:files,error:fileError}=await client.storage.from(photoBucket).list(userId+'/intimate',{limit:30,sortBy:{column:'created_at',order:'desc'}});
+ photoSelect.replaceChildren(new Option(fileError?'Não foi possível carregar fotos':'Selecione uma foto',''));
+ (files||[]).filter(x=>x.name&&!x.name.startsWith('.')).forEach(x=>photoSelect.add(new Option(x.name,userId+'/intimate/'+x.name)));
+ const incoming=document.getElementById('incomingShares'),outgoing=document.getElementById('outgoingShares'),approved=document.getElementById('approvedShares');
+ incoming.replaceChildren();outgoing.replaceChildren();approved.replaceChildren();
+ const {data:received,error:receivedError}=await client.from('intimate_photo_shares').select('id,owner_id,object_path,status,created_at').eq('recipient_id',userId).order('created_at',{ascending:false});
+ if(receivedError){incoming.textContent='Não foi possível carregar pedidos: '+receivedError.message;}
+ else if(!received||!received.length){incoming.textContent='Você não recebeu pedidos.';}
+ else for(const share of received){
+  const item=document.createElement('div');item.className='notice';
+  const title=document.createElement('p');title.textContent='Pedido de compartilhamento — '+share.status;item.append(title);
+  if(share.status==='pending'){
+   for(const pair of [['Aprovar','approved'],['Rejeitar','rejected']]){
+    const b=document.createElement('button');b.className='small-btn';b.type='button';b.textContent=pair[0];
+    b.addEventListener('click',async()=>{b.disabled=true;const {error}=await client.from('intimate_photo_shares').update({status:pair[1]}).eq('id',share.id);if(error){document.getElementById('shareResult').textContent='Não foi possível responder: '+error.message;b.disabled=false;}else{document.getElementById('shareResult').textContent='Sua resposta foi salva.';await refreshIntimateSharing();}});
+    item.append(b);
+   }
+  } else if(share.status==='approved'){
+   const b=document.createElement('button');b.className='small-btn';b.textContent='Visualizar foto autorizada';b.type='button';
+   b.addEventListener('click',async()=>{const {data,error}=await client.storage.from(photoBucket).createSignedUrl(share.object_path,120);if(error){document.getElementById('shareResult').textContent='Não foi possível abrir: '+error.message;return;}openPhoto(data.signedUrl);});
+   item.append(b);
+  }
+  incoming.append(item);
+ }
+ const {data:sent,error:sentError}=await client.from('intimate_photo_shares').select('id,recipient_id,object_path,status,created_at').eq('owner_id',userId).order('created_at',{ascending:false});
+ if(sentError){outgoing.textContent='Não foi possível carregar seus compartilhamentos: '+sentError.message;}
+ else if(!sent||!sent.length){outgoing.textContent='Você ainda não enviou pedidos.';}
+ else for(const share of sent){
+  const item=document.createElement('div');item.className='notice';item.textContent='Foto: '+share.object_path.split('/').pop()+' — '+share.status;
+  if(share.status==='pending'||share.status==='approved'){
+   const b=document.createElement('button');b.className='small-btn danger-btn';b.type='button';b.textContent='Revogar acesso';
+   b.addEventListener('click',async()=>{b.disabled=true;const {error}=await client.from('intimate_photo_shares').update({status:'revoked'}).eq('id',share.id);if(error){document.getElementById('shareResult').textContent='Não foi possível revogar: '+error.message;b.disabled=false;}else{document.getElementById('shareResult').textContent='Acesso revogado.';await refreshIntimateSharing();}});
+   item.append(b);
+  }
+  outgoing.append(item);
+ }
+ const approvedRows=(received||[]).filter(x=>x.status==='approved');
+ if(!approvedRows.length)approved.textContent='Nenhuma foto foi compartilhada com você.';
+ else for(const share of approvedRows){
+  const b=document.createElement('button');b.className='small-btn';b.type='button';b.textContent='Abrir foto autorizada';
+  b.addEventListener('click',async()=>{const {data,error}=await client.storage.from(photoBucket).createSignedUrl(share.object_path,120);if(error){document.getElementById('shareResult').textContent='Não foi possível abrir: '+error.message;return;}openPhoto(data.signedUrl);});
+  approved.append(b);
+ }
+}
+document.getElementById('requestShare').addEventListener('click',async()=>{
+ const {data:{session}}=await client.auth.getSession();if(!session)return;
+ const recipient_id=document.getElementById('shareRecipient').value,object_path=document.getElementById('sharePhoto').value;
+ const box=document.getElementById('shareResult');
+ if(!recipient_id||!object_path){box.textContent='Escolha uma pessoa e uma foto.';return;}
+ const button=document.getElementById('requestShare');button.disabled=true;box.textContent='Enviando pedido...';
+ const {error}=await client.from('intimate_photo_shares').insert({owner_id:session.user.id,recipient_id,object_path,status:'pending'});
+ if(error)box.textContent='Não foi possível enviar o pedido: '+error.message;
+ else{box.textContent='Pedido enviado. A pessoa só poderá ver a foto se aprovar.';await refreshIntimateSharing();}
+ button.disabled=false;
+});
+
 document.getElementById('uploadIntimate').addEventListener('click',async()=>{
  const button=document.getElementById('uploadIntimate');
  const files=Array.from(document.getElementById('intimateFiles').files||[]);
