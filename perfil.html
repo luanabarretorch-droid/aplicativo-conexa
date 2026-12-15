@@ -32,6 +32,18 @@ label{display:block;font-weight:650;font-size:14px;margin-bottom:16px}input,sele
 <label class="check"><input name="consent" type="checkbox" required> Autorizo o armazenamento das informações que escolhi preencher para criar meu perfil no CONEXA. Entendo que identidade de gênero e orientação afetiva/sexual são dados pessoais sensíveis e que, nesta fase, meu perfil não ficará visível a outras pessoas.</label>
 <button class="btn" id="saveButton" type="submit">Salvar meu perfil</button><div id="result" role="status" aria-live="polite"></div>
 </form>
+
+<section id="photosPanel" class="panel" hidden>
+<h2>Suas fotos</h2>
+<p class="muted">As fotos ficam privadas e só você consegue vê-las nesta fase de testes.</p>
+<label>Foto de perfil<input id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
+<button class="btn" id="uploadAvatar" type="button">Enviar foto de perfil</button>
+<div id="avatarPreview" class="muted" style="margin:12px 0"></div>
+<label>Fotos internas (galeria)<input id="galleryFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+<button class="btn" id="uploadGallery" type="button">Enviar fotos internas</button>
+<div id="galleryPreview" class="muted" style="margin-top:16px"></div>
+<div id="photoResult" role="status" aria-live="polite" class="notice"></div>
+</section>
 <section class="panel"><h2>Etapa de testes</h2><p class="muted">Esta versão ainda não oferece descoberta de pessoas, curtidas, conversas, fotos ou assinaturas. Não use o CONEXA como serviço público até concluirmos os testes de segurança, privacidade e moderação.</p></section>
 </main><footer>CONEXA · Conexões com respeito · 18+</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./supabase-config.js"></script>
@@ -51,12 +63,73 @@ async function init(){
  if(!client){document.getElementById('loginRequired').hidden=false;document.getElementById('loginRequired').querySelector('p').textContent='Não foi possível iniciar a conexão com o banco. Tente novamente mais tarde.';return;}
  const {data:{session},error}=await client.auth.getSession();
  if(error||!session){document.getElementById('loginRequired').hidden=false;return;}
- form.hidden=false;
+ form.hidden=false;document.getElementById('photosPanel').hidden=false;
  const {data:profile}=await client.from('profiles').select('display_name,gender,orientation,city,bio').eq('id',session.user.id).maybeSingle();
  if(profile)for(const key of ['display_name','gender','orientation','city','bio'])if(profile[key]!=null)form.elements[key].value=profile[key];
+ await loadPhotos(session.user.id);
  const {data:privateData}=await client.from('private_user_data').select('birth_date').eq('user_id',session.user.id).maybeSingle();
  if(privateData?.birth_date)form.elements.birth_date.value=privateData.birth_date;
 }
+
+const photoBucket='conexa-photos';
+function photoMessage(message){document.getElementById('photoResult').textContent=message;}
+function validPhoto(file){return file && ['image/jpeg','image/png','image/webp'].includes(file.type) && file.size<=5*1024*1024;}
+async function uploadPhoto(file,path){
+ if(!validPhoto(file))throw new Error('Escolha uma imagem JPG, PNG ou WEBP de até 5 MB.');
+ const {error}=await client.storage.from(photoBucket).upload(path,file,{upsert:false,contentType:file.type});
+ if(error)throw error;
+}
+async function loadPhotos(userId){
+ const avatar=document.getElementById('avatarPreview'), gallery=document.getElementById('galleryPreview');
+ const {data:profile}=await client.from('profiles').select('avatar_path').eq('id',userId).maybeSingle();
+ avatar.innerHTML='';
+ if(profile?.avatar_path){
+  const {data,error}=await client.storage.from(photoBucket).createSignedUrl(profile.avatar_path,300);
+  if(!error&&data?.signedUrl){const img=document.createElement('img');img.src=data.signedUrl;img.alt='Sua foto de perfil';img.style='width:112px;height:112px;object-fit:cover;border-radius:50%';avatar.appendChild(img);}
+ }
+ const {data:files,error}=await client.storage.from(photoBucket).list(userId+'/gallery',{limit:30,sortBy:{column:'created_at',order:'desc'}});
+ gallery.innerHTML='';
+ if(error){gallery.textContent='Não foi possível carregar a galeria.';return;}
+ if(!files?.length){gallery.textContent='Você ainda não enviou fotos internas.';return;}
+ for(const file of files){
+  if(!file.name||file.name.startsWith('.'))continue;
+  const path=userId+'/gallery/'+file.name;
+  const {data}=await client.storage.from(photoBucket).createSignedUrl(path,300);
+  if(data?.signedUrl){const img=document.createElement('img');img.src=data.signedUrl;img.alt='Foto da sua galeria';img.style='width:96px;height:96px;object-fit:cover;border-radius:12px;margin:4px';gallery.appendChild(img);}
+ }
+}
+document.getElementById('uploadAvatar').addEventListener('click',async()=>{
+ const button=document.getElementById('uploadAvatar'),file=document.getElementById('avatarFile').files[0];
+ try{
+  const {data:{session}}=await client.auth.getSession();if(!session)throw new Error('Entre novamente para enviar fotos.');
+  if(!file)throw new Error('Escolha uma foto primeiro.');
+  button.disabled=true;photoMessage('Enviando foto de perfil...');
+  const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+  const path=session.user.id+'/avatar-'+Date.now()+'.'+ext;
+  await uploadPhoto(file,path);
+  const {error}=await client.from('profiles').update({avatar_path:path,updated_at:new Date().toISOString()}).eq('id',session.user.id);
+  if(error)throw error;
+  await loadPhotos(session.user.id);photoMessage('Foto de perfil enviada com privacidade!');
+ }catch(e){photoMessage('Não foi possível enviar: '+e.message);}
+ finally{button.disabled=false;}
+});
+document.getElementById('uploadGallery').addEventListener('click',async()=>{
+ const button=document.getElementById('uploadGallery'),files=Array.from(document.getElementById('galleryFiles').files||[]);
+ try{
+  const {data:{session}}=await client.auth.getSession();if(!session)throw new Error('Entre novamente para enviar fotos.');
+  if(!files.length)throw new Error('Escolha uma ou mais fotos.');
+  if(files.length>10)throw new Error('Envie no máximo 10 fotos por vez.');
+  button.disabled=true;photoMessage('Enviando fotos internas...');
+  for(const file of files){
+   if(!validPhoto(file))throw new Error('Cada imagem deve ser JPG, PNG ou WEBP e ter até 5 MB.');
+   const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+   await uploadPhoto(file,session.user.id+'/gallery/'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext);
+  }
+  await loadPhotos(session.user.id);photoMessage('Fotos internas enviadas. Só você consegue vê-las nesta fase.');
+ }catch(e){photoMessage('Não foi possível enviar: '+e.message);}
+ finally{button.disabled=false;}
+});
+
 form.addEventListener('submit',async event=>{
  event.preventDefault();
  if(!client){show('Conexão indisponível.');return;}
