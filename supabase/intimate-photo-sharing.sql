@@ -23,6 +23,11 @@ create table if not exists public.intimate_photo_shares (
 
 alter table public.intimate_photo_shares enable row level security;
 
+revoke all on public.intimate_photo_shares from anon;
+revoke all on public.intimate_photo_shares from authenticated;
+grant select, insert on public.intimate_photo_shares to authenticated;
+grant update (status) on public.intimate_photo_shares to authenticated;
+
 drop policy if exists "intimate shares visible to participants" on public.intimate_photo_shares;
 create policy "intimate shares visible to participants"
 on public.intimate_photo_shares
