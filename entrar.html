@@ -13,7 +13,13 @@ label{display:block;font-weight:650;font-size:14px;margin:15px 0}input{display:b
 button{border:0;border-radius:999px;padding:13px 20px;background:linear-gradient(100deg,var(--pink),var(--violet));color:white;font-weight:750;cursor:pointer;margin:8px 8px 0 0}
 button.secondary{background:#302740;border:1px solid #57476a}#status{padding:13px;border-radius:12px;background:#302740;margin-top:16px;white-space:pre-wrap}
 .small{font-size:13px}.warning{color:#f5c7d9}
-</style></head><body>
+</style><link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CONEXA">
+<link rel="apple-touch-icon" href="./icon.svg">
+</head><body>
 <header><a class="brand" href="./">CONE<span>XA</span></a></header>
 <main><div style="color:#f5a6cc;font-weight:700;letter-spacing:2px;text-transform:uppercase;font-size:12px">Acesso à comunidade · 18+</div>
 <h1>Entre ou crie sua conta</h1><p>Use seu e-mail e uma senha. O CONEXA é destinado exclusivamente a pessoas com 18 anos ou mais.</p>
@@ -46,4 +52,5 @@ async function access(mode){
 }
 document.getElementById('signup').addEventListener('click',()=>access('signup'));
 document.getElementById('login').addEventListener('click',()=>access('login'));
-</script></body></html>
+</script><script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
+</body></html>
