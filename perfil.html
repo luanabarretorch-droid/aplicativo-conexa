@@ -33,6 +33,13 @@ label{display:block;font-weight:650;font-size:14px;margin-bottom:16px}input,sele
 <button class="btn" id="saveButton" type="submit">Salvar meu perfil</button><div id="result" role="status" aria-live="polite"></div>
 </form>
 
+<section id="discoverabilityPanel" class="panel" hidden>
+<h2>Você quer aparecer na descoberta?</h2>
+<p class="muted">Seu perfil fica privado até você ativar esta opção. Quando ativada, outras pessoas conectadas poderão ver somente seu nome de exibição, cidade e apresentação. Sua data de nascimento, identidade de gênero, orientação e fotos não serão mostradas nesta etapa.</p>
+<label class="check"><input id="discoverabilityToggle" type="checkbox"> Quero permitir que meu perfil apareça na descoberta do CONEXA.</label>
+<div id="discoverabilityResult" class="notice" role="status" aria-live="polite">Seu perfil permanece privado até você marcar esta opção.</div>
+</section>
+
 <section id="photosPanel" class="panel" hidden>
 <h2>Suas fotos</h2>
 <p class="muted">As fotos ficam privadas e só você consegue vê-las nesta fase de testes.</p>
@@ -66,9 +73,9 @@ async function init(){
  if(!client){document.getElementById('loginRequired').hidden=false;document.getElementById('loginRequired').querySelector('p').textContent='Não foi possível iniciar a conexão com o banco. Tente novamente mais tarde.';return;}
  const {data:{session},error}=await client.auth.getSession();
  if(error||!session){document.getElementById('loginRequired').hidden=false;return;}
- form.hidden=false;document.getElementById('photosPanel').hidden=false;
- const {data:profile}=await client.from('profiles').select('display_name,gender,orientation,city,bio').eq('id',session.user.id).maybeSingle();
- if(profile)for(const key of ['display_name','gender','orientation','city','bio'])if(profile[key]!=null)form.elements[key].value=profile[key];
+ form.hidden=false;document.getElementById('photosPanel').hidden=false;document.getElementById('discoverabilityPanel').hidden=false;
+ const {data:profile}=await client.from('profiles').select('display_name,gender,orientation,city,bio,is_visible').eq('id',session.user.id).maybeSingle();
+ if(profile){for(const key of ['display_name','gender','orientation','city','bio'])if(profile[key]!=null)form.elements[key].value=profile[key];document.getElementById('discoverabilityToggle').checked=profile.is_visible===true;document.getElementById('discoverabilityResult').textContent=profile.is_visible===true?'Seu perfil está habilitado para aparecer na descoberta.':'Seu perfil permanece privado.';}
  await loadPhotos(session.user.id);
  const {data:privateData}=await client.from('private_user_data').select('birth_date').eq('user_id',session.user.id).maybeSingle();
  if(privateData?.birth_date)form.elements.birth_date.value=privateData.birth_date;
@@ -157,6 +164,20 @@ document.getElementById('uploadGallery').addEventListener('click',async()=>{
  finally{button.disabled=false;}
 });
 
+document.getElementById('discoverabilityToggle').addEventListener('change',async event=>{
+ const toggle=event.currentTarget, resultBox=document.getElementById('discoverabilityResult');
+ toggle.disabled=true;
+ resultBox.textContent='Salvando sua escolha...';
+ try{
+  const {data,error}=await client.rpc('set_profile_discoverability',{enabled:toggle.checked});
+  if(error)throw error;
+  resultBox.textContent=toggle.checked?'Sua escolha foi salva. Seu perfil poderá aparecer na descoberta com os campos autorizados.':'Sua escolha foi salva. Seu perfil voltou a ficar privado.';
+ }catch(error){
+  toggle.checked=!toggle.checked;
+  resultBox.textContent='Não foi possível salvar agora: '+error.message;
+ }finally{toggle.disabled=false;}
+});
+
 form.addEventListener('submit',async event=>{
  event.preventDefault();
  if(!client){show('Conexão indisponível.');return;}
@@ -168,7 +189,7 @@ form.addEventListener('submit',async event=>{
  saveButton.disabled=true;saveButton.textContent='Salvando...';show('Salvando seus dados com acesso restrito à sua conta...');
  const privateResult=await client.from('private_user_data').upsert({user_id:session.user.id,birth_date:values.birth_date},{onConflict:'user_id'});
  if(privateResult.error){show('Não foi possível salvar a data de nascimento: '+privateResult.error.message);saveButton.disabled=false;saveButton.textContent='Salvar meu perfil';return;}
- const profileResult=await client.from('profiles').upsert({id:session.user.id,display_name:values.display_name.trim(),gender:values.gender||null,orientation:values.orientation||null,city:values.city.trim()||null,bio:values.bio.trim()||null,is_visible:false,updated_at:new Date().toISOString()},{onConflict:'id'});
+ const profileResult=await client.from('profiles').upsert({id:session.user.id,display_name:values.display_name.trim(),gender:values.gender||null,orientation:values.orientation||null,city:values.city.trim()||null,bio:values.bio.trim()||null,updated_at:new Date().toISOString()},{onConflict:'id'});
  if(profileResult.error){show('A data de nascimento foi salva, mas o perfil não foi concluído: '+profileResult.error.message);saveButton.disabled=false;saveButton.textContent='Salvar meu perfil';return;}
  show('Perfil salvo na sua conta! Ele continua privado e não aparece para outras pessoas nesta fase de testes.');
  saveButton.disabled=false;saveButton.textContent='Salvar meu perfil';
