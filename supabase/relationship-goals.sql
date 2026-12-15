@@ -22,8 +22,11 @@ grant insert (id, display_name, gender, orientation, city, bio, avatar_path, upd
 grant update (display_name, gender, orientation, city, bio, avatar_path, updated_at, relationship_goals)
   on public.profiles to authenticated;
 
+-- Remove a versão anterior, cuja estrutura de retorno é diferente.
+drop function if exists public.list_discoverable_profiles();
+
 -- A descoberta passa a retornar também as intenções escolhidas voluntariamente.
-create or replace function public.list_discoverable_profiles()
+create function public.list_discoverable_profiles()
 returns table (
   id uuid,
   display_name text,
