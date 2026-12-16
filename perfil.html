@@ -338,7 +338,8 @@ form.addEventListener('submit',async event=>{
  saveButton.disabled=true;saveButton.textContent='Salvando...';show('Salvando seus dados com acesso restrito à sua conta...');
  const privateResult=await client.from('private_user_data').upsert({user_id:session.user.id,birth_date:values.birth_date},{onConflict:'user_id'});
  if(privateResult.error){show('Não foi possível salvar a data de nascimento: '+privateResult.error.message);saveButton.disabled=false;saveButton.textContent='Salvar meu perfil';return;}
- const relationshipGoals=Array.from(form.querySelectorAll('input[name="relationship_goals"]:checked')).map(box=>box.value);\n const profileResult=await client.from('profiles').upsert({id:session.user.id,display_name:values.display_name.trim(),gender:values.gender||null,orientation:values.orientation||null,relationship_status:values.relationship_status||null,city:values.city.trim()||null,bio:values.bio.trim()||null,relationship_goals:relationshipGoals,updated_at:new Date().toISOString()},{onConflict:'id'});
+ const relationshipGoals=Array.from(form.querySelectorAll('input[name="relationship_goals"]:checked')).map(box=>box.value);
+ const profileResult=await client.from('profiles').upsert({id:session.user.id,display_name:values.display_name.trim(),gender:values.gender||null,orientation:values.orientation||null,relationship_status:values.relationship_status||null,city:values.city.trim()||null,bio:values.bio.trim()||null,relationship_goals:relationshipGoals,updated_at:new Date().toISOString()},{onConflict:'id'});
  if(profileResult.error){show('A data de nascimento foi salva, mas o perfil não foi concluído: '+profileResult.error.message);saveButton.disabled=false;saveButton.textContent='Salvar meu perfil';return;}
  show('Perfil salvo na sua conta! Ele continua privado e não aparece para outras pessoas nesta fase de testes.');
  saveButton.disabled=false;saveButton.textContent='Salvar meu perfil';
