@@ -59,13 +59,13 @@ async function access(mode){
  if(mode==='signup'){
   if(result.data?.session){
    statusEl.textContent='Conta criada! Vamos abrir seu perfil...';
-   window.location.href='./perfil.html';
+   window.location.replace(new URL('./perfil.html', window.location.href).href);
   }else{
    statusEl.textContent='Cadastro enviado. Se a confirmação por e-mail estiver ativada, confirme pelo link recebido e depois volte aqui para tocar em Entrar.';
   }
  }else{
   statusEl.textContent='Login realizado com sucesso! Abrindo seu perfil...';
-  window.location.href='./perfil.html';
+  window.location.replace(new URL('./perfil.html', window.location.href).href);
  }
 }
 document.getElementById('signup').addEventListener('click',()=>access('signup'));
