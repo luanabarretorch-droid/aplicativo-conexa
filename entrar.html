@@ -47,8 +47,26 @@ async function access(mode){
  if(!email || password.length<8){statusEl.textContent='Informe um e-mail válido e uma senha com pelo menos 8 caracteres.';return;}
  statusEl.textContent='Aguarde...';
  const result=mode==='signup' ? await client.auth.signUp({email,password}) : await client.auth.signInWithPassword({email,password});
- if(result.error){statusEl.textContent='Não foi possível concluir: '+result.error.message;return;}
- statusEl.textContent=mode==='signup' ? 'Cadastro enviado. Se a confirmação por e-mail estiver ativada, confira sua caixa de entrada para confirmar a conta.' : 'Login realizado com sucesso. A próxima etapa será criar e proteger seu perfil.';
+ if(result.error){
+  const message=String(result.error.message||'');
+  if(mode==='signup' && /already registered|user already exists|already been registered/i.test(message)){
+   statusEl.textContent='Este e-mail já tem uma conta no CONEXA. Não crie outra: marque a confirmação de 18 anos e toque em Entrar para acessar seu perfil.';
+  }else{
+   statusEl.textContent='Não foi possível concluir: '+message;
+  }
+  return;
+ }
+ if(mode==='signup'){
+  if(result.data?.session){
+   statusEl.textContent='Conta criada! Vamos abrir seu perfil...';
+   window.location.href='./perfil.html';
+  }else{
+   statusEl.textContent='Cadastro enviado. Se a confirmação por e-mail estiver ativada, confirme pelo link recebido e depois volte aqui para tocar em Entrar.';
+  }
+ }else{
+  statusEl.textContent='Login realizado com sucesso! Abrindo seu perfil...';
+  window.location.href='./perfil.html';
+ }
 }
 document.getElementById('signup').addEventListener('click',()=>access('signup'));
 document.getElementById('login').addEventListener('click',()=>access('login'));
