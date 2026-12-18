@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#100d19">
+<title>Curtidas recebidas — CONEXA</title>
+<style>
+:root{color-scheme:dark;--bg:#100d19;--pink:#f16aa8;--violet:#9475ff;--muted:#bcb4ca}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0,#39204c 0,transparent 35%),var(--bg);color:#fff;font:16px system-ui,sans-serif}
+header{padding:20px max(5vw,18px);display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-size:24px;font-weight:900;letter-spacing:2px;text-decoration:none;color:#fff}.brand span{color:var(--pink)}a{color:#e8b7d2}
+main{max-width:760px;margin:20px auto;padding:20px}.muted{color:var(--muted);line-height:1.6}
+.panel,.person{background:#1d172bcc;border:1px solid #40334e;border-radius:20px;padding:22px;margin:16px 0}
+.person h2{margin:0 0 6px}.city{color:#f5a6cc;font-size:14px}.bio{white-space:pre-wrap;overflow-wrap:anywhere}
+.btn{border:0;border-radius:999px;padding:12px 20px;background:linear-gradient(100deg,var(--pink),var(--violet));color:white;font-weight:750;cursor:pointer}
+#status{white-space:pre-wrap}.toplinks{display:flex;gap:16px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header><a class="brand" href="./">CONE<span>XA</span></a><nav class="toplinks"><a href="./descoberta.html">Descoberta</a><a href="./perfil.html">Meu perfil</a></nav></header>
+<main>
+<h1>❤️ Curtidas recebidas</h1>
+<p class="muted">Aqui aparecem as pessoas que enviaram uma curtida grátis para você. Somente você pode consultar suas curtidas recebidas.</p>
+<section id="loginPanel" class="panel" hidden><p>Entre na sua conta para ver suas curtidas.</p><a href="./entrar.html">Entrar / criar conta</a></section>
+<section id="likesPanel" hidden>
+<div class="panel"><p id="status" class="muted" role="status" aria-live="polite">Carregando curtidas...</p><button id="refresh" class="btn" type="button">Atualizar curtidas</button></div>
+<div id="likes"></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./supabase-config.js"></script>
+<script>
+const configured=window.CONEXA_SUPABASE_URL&&window.CONEXA_SUPABASE_ANON_KEY&&window.supabase;
+const client=configured?window.supabase.createClient(window.CONEXA_SUPABASE_URL,window.CONEXA_SUPABASE_ANON_KEY):null;
+const statusBox=document.getElementById('status'), list=document.getElementById('likes');
+let currentUserId=null;
+function status(message){statusBox.textContent=message;}
+function element(tag,cls,text){const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;}
+async function loadLikes(){
+ const refresh=document.getElementById('refresh');refresh.disabled=true;list.replaceChildren();status('Buscando suas curtidas...');
+ try{
+  const {data:likes,error}=await client.from('likes').select('id,from_user,created_at').eq('to_user',currentUserId).order('created_at',{ascending:false});
+  if(error)throw error;
+  if(!likes||!likes.length){status('Você ainda não recebeu curtidas. Quando alguém curtir seu perfil, aparecerá aqui.');return;}
+  let shown=0;
+  for(const like of likes){
+   const {data:profile,error:profileError}=await client.from('profiles').select('display_name,city,bio').eq('id',like.from_user).maybeSingle();
+   if(profileError)throw profileError;
+   if(!profile)continue;
+   const card=element('article','person');
+   card.append(element('h2','',profile.display_name||'Pessoa do CONEXA'));
+   if(profile.city)card.append(element('div','city',profile.city));
+   if(profile.bio)card.append(element('p','bio',profile.bio));
+   card.append(element('p','muted','Curtida recebida'));
+   list.append(card);shown++;
+  }
+  status(shown?shown+' curtida(s) recebida(s).':'Não há perfis disponíveis para exibir neste momento.');
+ }catch(e){status('Não foi possível carregar suas curtidas: '+e.message);}
+ finally{refresh.disabled=false;}
+}
+async function init(){
+ if(!client){document.getElementById('loginPanel').hidden=false;return;}
+ const {data:{session},error}=await client.auth.getSession();
+ if(error||!session){document.getElementById('loginPanel').hidden=false;return;}
+ currentUserId=session.user.id;
+ document.getElementById('likesPanel').hidden=false;
+ await loadLikes();
+}
+document.getElementById('refresh').addEventListener('click',loadLikes);
+init().catch(e=>{document.getElementById('loginPanel').hidden=false;});
+</script>
+</body></html>
