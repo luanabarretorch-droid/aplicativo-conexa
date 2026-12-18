@@ -31,6 +31,7 @@ main{max-width:760px;margin:20px auto;padding:20px}.muted{color:var(--muted);lin
 const configured=window.CONEXA_SUPABASE_URL&&window.CONEXA_SUPABASE_ANON_KEY&&window.supabase;
 const client=configured?window.supabase.createClient(window.CONEXA_SUPABASE_URL,window.CONEXA_SUPABASE_ANON_KEY):null;
 const statusBox=document.getElementById('status'), list=document.getElementById('profiles');
+let currentUserId=null;
 function status(message){statusBox.textContent=message;}
 function element(tag,cls,text){const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;}
 async function loadProfiles(){
@@ -38,9 +39,11 @@ async function loadProfiles(){
  try{
   const {data,error}=await client.rpc('list_discoverable_profiles');
   if(error)throw error;
-  if(!data||!data.length){status('Ainda não há perfis disponíveis. Quando outras pessoas autorizarem a descoberta, elas aparecerão aqui.');return;}
-  status(data.length+' perfil(is) encontrado(s).');
-  for(const profile of data){
+  // Proteção adicional no navegador: nunca renderizar o perfil da conta conectada.
+  const others=(data||[]).filter(profile=>profile.id && profile.id!==currentUserId);
+  if(!others.length){status('Ainda não há outros perfis disponíveis. Seu próprio perfil fica oculto para você. Quando outras pessoas autorizarem a descoberta, elas aparecerão aqui.');return;}
+  status(others.length+' perfil(is) encontrado(s).');
+  for(const profile of others){
    const card=element('article','person');
    card.append(element('h2','',profile.display_name||'Pessoa do CONEXA'));
    if(profile.city)card.append(element('div','city',profile.city));
@@ -65,6 +68,7 @@ async function init(){
  if(!client){document.getElementById('loginPanel').hidden=false;return;}
  const {data:{session},error}=await client.auth.getSession();
  if(error||!session){document.getElementById('loginPanel').hidden=false;return;}
+ currentUserId=session.user.id;
  document.getElementById('discoveryPanel').hidden=false;
  await loadProfiles();
 }
