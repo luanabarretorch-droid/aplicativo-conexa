@@ -59,7 +59,14 @@ async function loadProfiles(){
      if(liked!==false)like.disabled=true;
     }catch(e){like.disabled=false;like.textContent='Enviar curtida grátis';status('Não foi possível enviar a curtida: '+e.message);}
    });
-   card.append(like);list.append(card);
+   const invite=element('button','btn','Convidar para conversar');invite.type='button';invite.style.marginLeft='8px';
+   invite.addEventListener('click',async()=>{
+    invite.disabled=true;invite.textContent='Enviando convite...';
+    const {error}=await client.rpc('create_chat_invite',{target_user:profile.id});
+    if(error){invite.disabled=false;invite.textContent='Convidar para conversar';status(error.message);}
+    else{invite.textContent='Convite enviado!';status('Convite enviado. A pessoa receberá uma notificação, mesmo sem pacote ativo.');}
+   });
+   card.append(like,invite);list.append(card);
   }
  }catch(e){status('Não foi possível carregar a descoberta: '+e.message);}
  finally{refresh.disabled=false;}
