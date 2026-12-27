@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#100d19">
+<title>Notificações — CONEXA</title>
+<style>
+:root{color-scheme:dark;--bg:#100d19;--pink:#f16aa8;--violet:#9475ff;--muted:#bcb4ca}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0,#39204c 0,transparent 35%),var(--bg);color:#fff;font:16px system-ui,sans-serif}
+header{padding:20px max(5vw,18px);display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-size:24px;font-weight:900;letter-spacing:2px;text-decoration:none;color:#fff}.brand span{color:var(--pink)}a{color:#e8b7d2}
+main{max-width:760px;margin:20px auto;padding:20px}.muted{color:var(--muted);line-height:1.6}
+.panel,.notice{background:#1d172bcc;border:1px solid #40334e;border-radius:20px;padding:22px;margin:16px 0}
+.btn{border:0;border-radius:999px;padding:11px 18px;background:linear-gradient(100deg,var(--pink),var(--violet));color:white;font-weight:750;cursor:pointer}.secondary{background:#302740;border:1px solid #57476a}.btn:disabled{opacity:.55}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.toplinks{display:flex;gap:16px;flex-wrap:wrap}
+</style>
+</head><body>
+<header><a class="brand" href="./">CONE<span>XA</span></a><nav class="toplinks"><a href="./descoberta.html">Descoberta</a><a href="./">Início</a></nav></header>
+<main>
+<h1>Notificações</h1>
+<p class="muted">Aqui aparecem os convites para conversar. Você pode receber um convite sem ter pacote, mas para aceitar e conversar precisa ter um pacote ativo.</p>
+<section id="login" class="panel" hidden>Entre na sua conta para ver suas notificações. <a href="./entrar.html">Entrar</a></section>
+<p id="status" class="muted" role="status" aria-live="polite">Carregando...</p>
+<div id="items"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./supabase-config.js"></script>
+<script>
+const ready=window.CONEXA_SUPABASE_URL&&window.CONEXA_SUPABASE_ANON_KEY&&window.supabase;
+const client=ready?window.supabase.createClient(window.CONEXA_SUPABASE_URL,window.CONEXA_SUPABASE_ANON_KEY):null;
+const statusBox=document.getElementById('status'),items=document.getElementById('items');
+function say(s){statusBox.textContent=s;}
+function node(tag,cls,txt){const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;}
+async function load(){
+ items.replaceChildren();say('Carregando notificações...');
+ const {data:{session}}=await client.auth.getSession();
+ if(!session){document.getElementById('login').hidden=false;say('');return;}
+ const {data:rows,error}=await client.from('notifications').select('id,kind,title,body,invite_id,is_read,created_at').eq('user_id',session.user.id).order('created_at',{ascending:false}).limit(50);
+ if(error){say('Não foi possível carregar. Primeiro, o administrador precisa executar a atualização do banco no Supabase. Detalhe: '+error.message);return;}
+ if(!rows||!rows.length){say('Você ainda não tem notificações.');return;}
+ say(rows.length+' notificação(ões).');
+ for(const n of rows){
+  const card=node('article','panel');card.append(node('h2','',n.title),node('p','muted',n.body));
+  if(n.kind==='chat_invite'&&n.invite_id){
+   const {data:invite}=await client.from('chat_invites').select('id,status').eq('id',n.invite_id).maybeSingle();
+   if(invite&&invite.status==='pending'){
+    const actions=node('div','actions');
+    const accept=node('button','btn','Aceitar convite');accept.type='button';
+    accept.addEventListener('click',async()=>{accept.disabled=true;decline.disabled=true;accept.textContent='Verificando pacote...';const {error}=await client.rpc('respond_chat_invite',{invite_id:n.invite_id,accept:true});if(error){say(error.message);accept.disabled=false;decline.disabled=false;accept.textContent='Aceitar convite';}else{say('Convite aceito! A conversa só fica liberada enquanto os dois pacotes estiverem ativos.');await load();}});
+    const decline=node('button','btn secondary','Recusar');decline.type='button';
+    decline.addEventListener('click',async()=>{accept.disabled=true;decline.disabled=true;const {error}=await client.rpc('respond_chat_invite',{invite_id:n.invite_id,accept:false});if(error){say(error.message);accept.disabled=false;decline.disabled=false;}else await load();});
+    actions.append(accept,decline);card.append(actions);
+   }else card.append(node('p','muted',invite?.status==='accepted'?'Convite aceito.':'Este convite não está mais pendente.'));
+  }
+  if(!n.is_read)await client.from('notifications').update({is_read:true}).eq('id',n.id);
+  items.append(card);
+ }
+}
+if(!client){document.getElementById('login').hidden=false;say('Conexão indisponível.');}
+else load().catch(e=>say('Erro: '+e.message));
+</script></body></html>
